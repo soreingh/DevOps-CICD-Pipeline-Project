@@ -56,6 +56,18 @@ pipeline {
             }
         }
 
+        stage('Gitleaks Secret Scan') {
+            steps {
+                // Repo root: scans the full checkout (git history included), not just APP_DIR
+                sh '''
+                    gitleaks detect --source . --redact \
+                      --report-format json --report-path gitleaks-report.json \
+                      --exit-code 0
+                    echo "Gitleaks scan complete — findings (if any) in gitleaks-report.json"
+                '''
+            }
+        }
+
         stage('Trivy File System Scan') {
             steps {
                 dir(env.APP_DIR) {
@@ -266,7 +278,7 @@ pipeline {
                     kubectl rollout status deployment/devops-monitoring-portal --timeout=5m || true
                 '''
             }
-            archiveArtifacts artifacts: "${APP_DIR}/trivyfs.txt,${APP_DIR}/trivyimage.txt,${APP_DIR}/trivyfs.json,${APP_DIR}/trivyimage.json,${APP_DIR}/data/pipeline-status.json", allowEmptyArchive: true
+            archiveArtifacts artifacts: "${APP_DIR}/trivyfs.txt,${APP_DIR}/trivyimage.txt,${APP_DIR}/trivyfs.json,${APP_DIR}/trivyimage.json,${APP_DIR}/data/pipeline-status.json,gitleaks-report.json", allowEmptyArchive: true
         }
         success {
             echo 'Local DevSecOps pipeline completed successfully.'
@@ -282,7 +294,7 @@ pipeline {
             echo '  - K8s node:  docker ps --filter name=desktop-control-plane'
             echo '  - Jenkins:   node20 tool, sonar-server credential, Script Path to this Jenkinsfile'
             echo '  - Smoke:     kubectl get pods -l app=devops-monitoring-portal'
-            echo 'See steps.md for full deployment steps.'
+            echo 'See README.md for full local setup steps.'
         }
     }
 }

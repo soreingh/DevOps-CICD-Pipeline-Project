@@ -86,7 +86,8 @@ GitHub push / Build Now
 | **Prepare** | Clean Workspace | Removes leftover `node_modules`, scan reports, and artifacts from prior builds. |
 | | Checkout | Shallow Git clone (`depth: 1`) from SCM into `$WORKSPACE`; `retry(2)` re-attempts once on failure, 20-min timeout per attempt. |
 | | Preflight | Runs `scripts/preflight.sh` — fails fast if Docker daemon, Kubernetes cluster, Trivy, or Node is missing. |
-| **Security (source)** | Trivy File System Scan | Scans application source for HIGH/CRITICAL issues; writes `trivyfs.json` + human-readable `trivyfs.txt`. Runs before dependency install. `--exit-code 0` = report only, does not fail the build. |
+| **Security (source)** | Gitleaks Secret Scan | Scans the full checkout (including git history) for leaked credentials; writes `gitleaks-report.json` (archived). `--exit-code 0` = report only. |
+| | Trivy File System Scan | Scans application source for HIGH/CRITICAL issues; writes `trivyfs.json` + human-readable `trivyfs.txt`. Runs before dependency install. `--exit-code 0` = report only, does not fail the build. |
 | **Build & test** | Install Dependencies | `npm ci` from `package-lock.json` inside `devops-monitoring-portal/`. |
 | | Unit Test | `npm test` — Jest + Supertest validate `/`, `/health`, `/metrics`, `/security`, `/deployments`, and `/api/pipeline-status`. |
 | **Quality** | SonarQube Analysis | Sends `src/` and test coverage to local SonarQube (`sonar-server`). |
@@ -128,6 +129,10 @@ The **web dashboard** reads the ConfigMap snapshot (pipeline stages, Trivy resul
 | [`devops-monitoring-portal/`](devops-monitoring-portal/) | Minimal deployable app + Dockerfile + K8s manifests (supports the pipeline; not the main subject) |
 | [`devops-monitoring-portal/Jenkinsfile`](devops-monitoring-portal/Jenkinsfile) | Declarative pipeline definition (Script Path for Jenkins job) |
 | [`devops-monitoring-portal/steps.md`](devops-monitoring-portal/steps.md) | **Deployment steps** — prerequisites, Jenkins job setup, manual K8s deploy, verification, URLs |
+| [`docs/PROJECT-REPORT.md`](docs/PROJECT-REPORT.md) | Full technical audit — architecture, security review, readiness assessment |
+| [`docs/RECOVERY-CHECKLIST.md`](docs/RECOVERY-CHECKLIST.md) | Restore the full stack on a laptop (K8s, SonarQube, Jenkins, gitleaks) |
+| [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Operate end to end — clone → build → deploy → verify → teardown, plus presentation checklist |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Prioritized improvements (P0–P3) with impact and effort |
 
 ---
 

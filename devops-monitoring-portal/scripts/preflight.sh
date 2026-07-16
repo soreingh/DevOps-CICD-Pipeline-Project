@@ -12,6 +12,7 @@ fail() {
 command -v docker >/dev/null 2>&1 || fail "docker not found. Install Docker Desktop and ensure Jenkins can run docker."
 command -v kubectl >/dev/null 2>&1 || fail "kubectl not found. Install kubectl and point it at Docker Desktop Kubernetes."
 command -v trivy >/dev/null 2>&1 || fail "trivy not found. Install with: brew install trivy"
+command -v gitleaks >/dev/null 2>&1 || fail "gitleaks not found. Install with: brew install gitleaks"
 command -v node >/dev/null 2>&1 || fail "node not found. Configure the node20 Jenkins tool."
 
 docker info >/dev/null 2>&1 || fail "docker daemon not running. Start Docker Desktop."

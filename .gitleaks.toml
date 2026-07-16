@@ -1,0 +1,11 @@
+# Gitleaks configuration — extends the default ruleset.
+# Auto-detected at repo root by the "Gitleaks Secret Scan" pipeline stage.
+
+title = "DevOps-CICD-Pipeline-Project gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Shell variable references (e.g. curl -u \"${SONAR_AUTH_TOKEN}:\") are not literal secrets"
+regexes = ['''\$\{SONAR_AUTH_TOKEN\}''']

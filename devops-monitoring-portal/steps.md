@@ -44,7 +44,7 @@ Install CLI tools:
 **macOS (Homebrew):**
 
 ```bash
-brew install node@20 kubectl trivy
+brew install node@20 kubectl trivy gitleaks
 # Jenkins uses the node20 global tool; local dev can use: brew link node@20
 ```
 
@@ -149,8 +149,8 @@ chmod +x scripts/preflight.sh
 
 1. Open the Jenkins job and click **Build Now**.
 2. The pipeline runs these stages in order:
-   - Clean workspace → Checkout → **Preflight** (docker, kubectl, trivy, node)
-   - **Trivy filesystem scan** → `npm ci` → **Unit tests** → **SonarQube** → **Quality gate**
+   - Clean workspace → Checkout → **Preflight** (docker, kubectl, trivy, gitleaks, node)
+   - **Gitleaks secret scan** → **Trivy filesystem scan** → `npm ci` → **Unit tests** → **SonarQube** → **Quality gate**
    - **Docker build** (`devops-monitoring-portal:${BUILD_NUMBER}` + `:latest`)
    - **Trivy image scan** → **Load image into K8s node** → **kubectl apply** (app + monitoring)
    - **Verify deployment** → **Smoke test** (`/health` in-cluster) → **Verify monitoring** → **Verify local access**
