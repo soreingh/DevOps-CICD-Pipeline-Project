@@ -133,6 +133,9 @@ The **web dashboard** reads the ConfigMap snapshot (pipeline stages, Trivy resul
 | [`docs/RECOVERY-CHECKLIST.md`](docs/RECOVERY-CHECKLIST.md) | Restore the full stack on a laptop (K8s, SonarQube, Jenkins, gitleaks) |
 | [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Operate end to end — clone → build → deploy → verify → teardown, plus presentation checklist |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Prioritized improvements (P0–P3) with impact and effort |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Security model — controls in effect, threat scope, prioritized recommendations |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Architecture Decision Records — why the pipeline/app are built this way |
+| [`CLAUDE.md`](CLAUDE.md) | Condensed project context for AI agents and new engineers |
 
 ---
 
@@ -215,4 +218,4 @@ The result is a faster build loop with deliberate human review at each step — 
 
 ## License
 
-MIT — see [`devops-monitoring-portal/steps.md`](devops-monitoring-portal/steps.md).
+MIT.

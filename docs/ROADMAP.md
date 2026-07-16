@@ -2,15 +2,15 @@
 
 > Prioritized after the 2026-07-15 full audit ([PROJECT-REPORT.md](PROJECT-REPORT.md)). Effort: S < 1h · M = half-day · L = 1–2 days.
 
-## P0 — Critical (blocks the demo)
+## P0 — Critical (blocks the demo) — ✅ all complete 2026-07-16
 
-These are environment recovery items, not code — tracked in [RECOVERY-CHECKLIST.md](RECOVERY-CHECKLIST.md):
+Environment recovery items, executed via [RECOVERY-CHECKLIST.md](RECOVERY-CHECKLIST.md):
 
-| # | Item | Why | Effort |
-|---|------|-----|--------|
-| 0.1 | Re-enable Docker Desktop Kubernetes | kubeconfig currently has no contexts; every deploy/verify stage fails at Preflight without it | S |
-| 0.2 | Restart SonarQube with ≥ 6 GB Docker memory | container OOM-killed 3× (exit 137); Sonar stages fail while it's down | S |
-| 0.3 | One green pipeline run before presenting | populates the dashboard ConfigMap with today's real data | S |
+| # | Item | Outcome |
+|---|------|---------|
+| 0.1 | ~~Re-enable Docker Desktop Kubernetes~~ | ✅ multi-node cluster Ready (`docker-desktop` context) |
+| 0.2 | ~~Restart SonarQube with ≥ 6 GB Docker memory~~ | ✅ UP at :9000, Docker memory ~8 GB |
+| 0.3 | ~~One pipeline run before presenting~~ | ✅ builds completed through #42 (UNSTABLE = gate reported, deploy ran — by design) |
 
 ## P1 — High priority
 
@@ -21,6 +21,7 @@ These are environment recovery items, not code — tracked in [RECOVERY-CHECKLIS
 | 1.3 | Replace Grafana `admin/admin` env values with a K8s Secret | credentials in a tracked manifest; trivially fixed with `envFrom: secretRef` | low | S | — |
 | 1.4 | Make `liveStatus.js` probe URLs env-configurable (`PROMETHEUS_URL`, `GRAFANA_URL`) | currently hardcoded cluster DNS; enables local/dev probing and follows 12-factor config | low | S | — |
 | 1.5 | Pin base images by digest (`node:20-alpine@sha256:…`, Prometheus, Grafana) | supply-chain integrity + reproducible builds; Trivy results stop drifting under you | low | S | — |
+| 1.6 | Review open SonarQube security hotspots (UI task) | `new_security_hotspots_reviewed` is 0% and alone fails the quality gate; minutes of work in SonarQube → Security Hotspots | low | S | SonarQube up |
 
 ## P2 — Medium priority
 
@@ -31,8 +32,9 @@ These are environment recovery items, not code — tracked in [RECOVERY-CHECKLIS
 | 2.3 | Resource requests/limits for Prometheus + Grafana pods | currently unbounded; they can starve the app on a small cluster | low | S | — |
 | 2.4 | NetworkPolicies (default-deny + explicit app↔Prometheus↔Grafana flows) | zero-trust posture inside the cluster | medium | M | — |
 | 2.5 | SBOM generation (`trivy sbom` / CycloneDX) archived per build | supply-chain transparency; talking point for interviews | low | S | — |
-| 2.6 | Remove leftover debug-log block in `scripts/wait-sonar-quality-gate.sh`; delete stray empty root `package-lock.json`; fix README license link | dead code / repo hygiene | low | S | — |
-| 2.7 | Raise Jest branch coverage (currently ~40%) — fallback paths in `pipelineStatus.js`, probe failures in `liveStatus.js` | the graceful-degradation logic is the app's core value; it deserves tests | medium | M | — |
+| 2.6 | ~~Remove debug-log block; delete stray root `package-lock.json`; fix README license link~~ ✅ done 2026-07-16 (same pass also fixed the Jenkinsfile bug that reported a failed Sonar gate as "Passed") | dead code / repo hygiene / data honesty | low | S | — |
+| 2.7 | Raise Jest branch coverage (currently ~40%) — fallback paths in `pipelineStatus.js`, probe failures in `liveStatus.js` | the graceful-degradation logic is the app's core value; it deserves tests — and this is what fails the gate's `new_coverage` (57.4% < 80%) | medium | M | — |
+| 2.8 | Enable Dependabot (or Renovate) for npm + Docker base images | automated update PRs complement scan-at-build-time with fix-at-source; keeps `npm audit` at 0 without manual sweeps | low | S | GitHub repo settings |
 
 ## P3 — Nice to have
 

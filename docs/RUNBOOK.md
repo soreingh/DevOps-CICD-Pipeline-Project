@@ -96,8 +96,10 @@ Expected: `Tests: 14 passed`, statements coverage ≈ 77%.
 
 ## 10. Starting CI/CD
 
-Jenkins → job → **Build Now** (or push to `main` if SCM polling/webhook is configured).
+Jenkins → job **`pipeline-for-devops-monitoring-tool`** → **Build Now** (or push to `main` if SCM polling/webhook is configured).
 Full stage-by-stage description: [steps.md → Step 4, Option A](../devops-monitoring-portal/steps.md#option-a--full-deployment-via-jenkins-recommended).
+
+A **yellow (UNSTABLE)** build is a completed build: it means the SonarQube quality gate returned ERROR but the pipeline continued and deployed by design (see [DECISIONS.md ADR-4](DECISIONS.md)). Red means a stage actually failed.
 
 First run takes ~5–10 min (image pulls); later runs are faster.
 
@@ -132,6 +134,7 @@ SonarQube: runs via the pipeline; results at http://localhost:9000 → project `
 | Pods `ErrImageNeverPull` | image not imported into node → pipeline Load Image stage / `scripts/load-image-k8s.sh` |
 | `EADDRINUSE :3000` locally | brew Grafana owns 3000 → `PORT=3100 npm start` |
 | Dashboard shows "No pipeline data yet" | expected before first build → run the pipeline once |
+| Build UNSTABLE: quality gate ERROR (`new_coverage < 80`, `hotspots reviewed < 100`) | expected with current coverage → review hotspots in SonarQube UI (minutes) and/or add branch tests (ROADMAP 2.7); or assign a relaxed gate copy to the project. Deploy still ran. |
 | LB URLs slow right after deploy | Docker Desktop LB lag → wait ~30 s, rerun `scripts/verify-local-access.sh` |
 | Job fails instantly, "Jenkinsfile not found" | Script Path must be `devops-monitoring-portal/Jenkinsfile` |
 
