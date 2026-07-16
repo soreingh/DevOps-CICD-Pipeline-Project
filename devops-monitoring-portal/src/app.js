@@ -49,12 +49,6 @@ app.use('/security', require('./routes/security'));
 app.use('/deployments', require('./routes/deployments'));
 app.use('/api', require('./routes/api'));
 
-app.use((err, req, res, next) => {
-  console.error('Unhandled error:', err);
-  if (req.path.startsWith('/api')) {
-    return res.status(500).json({ error: 'Internal Server Error' });
-  }
-  res.status(500).send('Internal Server Error');
-});
+app.use(require('./middleware/errorHandler'));
 
 module.exports = app;

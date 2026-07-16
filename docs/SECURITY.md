@@ -40,11 +40,22 @@ Report-only is deliberate demo-mode (ADR-4); ROADMAP 3.5 makes gating switchable
 - `package-lock.json` committed; CI installs with `npm ci` (no floating resolution); prod dependency tree currently audits clean (`npm audit --omit=dev` → 0).
 - ⚠️ Not yet: SBOM per build (2.5), image signing/cosign (3.4), digest pinning (1.5), automated dependency updates (Dependabot/Renovate — see recommendations).
 
+## Security hotspot analysis
+
+SonarQube hotspots are "human, please look at this" flags, not confirmed vulnerabilities. Each one below was investigated; use these verdicts as the justification text when marking them reviewed in the UI (project → Security Hotspots).
+
+| Hotspot (rule) | Where | Verdict | Analysis |
+|----------------|-------|---------|----------|
+| Clear-text HTTP protocol (S5332) | `src/services/liveStatus.js` probe URLs | **Safe** | Pod-to-service traffic inside a local single-machine cluster, probing unauthenticated readiness endpoints (`/-/ready`, `/api/health`) that carry no credentials or user data. In-cluster TLS/mTLS is a production concern (service mesh), documented as a non-goal. Mitigation applied anyway: URLs are now env-configurable (`PROMETHEUS_URL`, `GRAFANA_URL`), so a TLS-fronted target needs a config change, not a code change. |
+| Anything else SonarQube surfaces | — | investigate first | Follow the same pattern: determine safe / needs-mitigation / needs-redesign, mitigate in code where practical, and record the verdict here before marking it reviewed. **Never bulk-mark hotspots reviewed without analysis.** |
+
+Related hardening that removes hotspot classes at the source: helmet with a restrictive CSP (only `style-src 'unsafe-inline'` granted, needed for EJS-rendered bar widths), no request body parsing, no child-process or dynamic-require usage in `src/`, and a last-resort error handler that never leaks stack traces or error details to clients (`src/middleware/errorHandler.js`, verified by tests).
+
 ## Prioritized recommendations
 
 Ordered by risk-reduction per unit of effort; numbers reference [ROADMAP.md](ROADMAP.md).
 
-1. **Review the open SonarQube security hotspots** (UI: project → Security Hotspots → mark Safe/Acknowledged with justification). Currently 0% reviewed, which alone fails the quality gate. Cost: minutes.
+1. **Review the open SonarQube security hotspots** (UI: project → Security Hotspots → mark Safe/Acknowledged). Currently 0% reviewed, which alone fails the quality gate. Cost: minutes — the investigation is already done; use the verdicts in "Security hotspot analysis" above as the justification text.
 2. **Grafana credentials → K8s Secret** (1.3). The only plaintext credential in the repo.
 3. **Digest-pin base images** (1.5). Cheap, closes the tag-mutation window for `node:20-alpine`, `prom/prometheus`, `grafana/grafana`.
 4. **Pod hardening flags** (2.2) + **monitoring resource limits** (2.3). Low-risk YAML-only changes.

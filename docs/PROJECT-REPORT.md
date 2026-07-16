@@ -60,7 +60,7 @@ A **local DevSecOps CI/CD lab** demonstrating end-to-end pipeline tooling — Je
 | Layer | Technology |
 |-------|-----------|
 | App | Node.js 20 (Alpine), Express 4, EJS, helmet |
-| Tests | Jest + Supertest (14 tests, coverage → SonarQube) |
+| Tests | Jest + Supertest (53 tests across 5 suites, ~100% coverage → SonarQube) |
 | CI/CD | Jenkins LTS (declarative pipeline, 14 stages + post) |
 | Security | Trivy (FS + image), SonarQube community (+ quality-gate poll) |
 | Containers | Docker Desktop, non-root image, `imagePullPolicy: Never` + `ctr` image import |
@@ -124,8 +124,8 @@ No Terraform/Helm in use (a `terraform` CLI exists on the machine but nothing in
 ## 10. Technical debt
 
 - `test` and `dev` branches lag `main` (test by 30+ commits) — sync or delete them (ROADMAP 1.2).
-- Jest branch coverage 40% (statements 77%) — fallback branches under-tested; this is what drags SonarQube `new_coverage` to 57.4% and fails the default gate (ROADMAP 2.7).
-- SonarQube security hotspots unreviewed (0%) — a UI task, minutes of work.
+- ~~Jest branch coverage 40%~~ — **fixed 2026-07-16**: 53 tests, 100% statements/lines, ~99% branches; probe URLs/timeout made env-configurable for testability (ROADMAP 1.4 + 2.7 done).
+- SonarQube security hotspots unreviewed (0%) — a UI task, minutes of work; written analysis and justification in [SECURITY.md](SECURITY.md#security-hotspot-analysis).
 - ~~Debug-logging block in `wait-sonar-quality-gate.sh`~~, ~~stray root `package-lock.json`~~, ~~README license link~~ — **fixed 2026-07-16**.
 
 ## 11. Mock implementations
@@ -155,7 +155,7 @@ Registry-backed image delivery, immutable digests, GitOps CD (Argo/Flux), stagin
 
 ## Production readiness assessment
 
-**For its stated purpose — a local DevSecOps portfolio lab — the project is in excellent shape**: real data flow end to end, security-conscious defaults, fail-fast verification gates, and honest degradation. Verified today: `npm ci && npm test` → **14/14 passing**, `npm audit --omit=dev` → **0 vulnerabilities**.
+**For its stated purpose — a local DevSecOps portfolio lab — the project is in excellent shape**: real data flow end to end, security-conscious defaults, fail-fast verification gates, and honest degradation. Verified 2026-07-16: `npm ci && npm test` → **53/53 passing** (100% statements/lines, ~99% branches), `npm audit --omit=dev` → **0 vulnerabilities**.
 
 It is **not** a production system, and does not pretend to be: gates are report-only, there is no registry/GitOps/alerting, and one metric is per-process. The README's "Design choices (demo vs production)" table documents each gap deliberately — the right engineering posture for a lab.
 
