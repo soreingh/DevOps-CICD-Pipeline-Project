@@ -127,10 +127,13 @@ pipeline {
                 // Outside catchError: must run even when the poll script exits 1 (gate ERROR),
                 // otherwise the dashboard falls back to the Analysis stage result and shows
                 // "Passed" for a failed gate.
+                // Parsed with core readFile — readProperties needs the Pipeline Utility Steps
+                // plugin, which is not part of this project's documented plugin set.
+                // wait-sonar-quality-gate.sh writes exactly one line: SONAR_QUALITY_GATE=<value>
                 script {
                     if (fileExists("${env.APP_DIR}/sonar-qg.env")) {
-                        def props = readProperties file: "${env.APP_DIR}/sonar-qg.env"
-                        env.SONAR_QUALITY_GATE = props.SONAR_QUALITY_GATE ?: ''
+                        def content = readFile("${env.APP_DIR}/sonar-qg.env").trim()
+                        env.SONAR_QUALITY_GATE = content.replace('SONAR_QUALITY_GATE=', '').trim()
                     }
                 }
             }
