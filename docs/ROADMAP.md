@@ -19,7 +19,7 @@ Environment recovery items, executed via [RECOVERY-CHECKLIST.md](RECOVERY-CHECKL
 | 1.1 | ~~Gitleaks secret-scanning stage~~ ✅ done (this change) | completes the DevSecOps triad: SAST (Sonar) + SCA/container (Trivy) + secrets (gitleaks) | low | S | `brew install gitleaks` |
 | 1.2 | Sync `dev` and `test` branches to `main` | prevents a repeat of the "lost work" incident — the stale `test` checkout was the entire outage | low | S | push access |
 | 1.3 | Replace Grafana `admin/admin` env values with a K8s Secret | credentials in a tracked manifest; trivially fixed with `envFrom: secretRef` | low | S | — |
-| 1.4 | Make `liveStatus.js` probe URLs env-configurable (`PROMETHEUS_URL`, `GRAFANA_URL`) | currently hardcoded cluster DNS; enables local/dev probing and follows 12-factor config | low | S | — |
+| 1.4 | ~~Make `liveStatus.js` probe URLs env-configurable (`PROMETHEUS_URL`, `GRAFANA_URL`, plus `LIVE_STATUS_TIMEOUT_MS`)~~ ✅ done 2026-07-16 | hardcoded cluster DNS → 12-factor config; also made the probe paths testable | low | S | — |
 | 1.5 | Pin base images by digest (`node:20-alpine@sha256:…`, Prometheus, Grafana) | supply-chain integrity + reproducible builds; Trivy results stop drifting under you | low | S | — |
 | 1.6 | Review open SonarQube security hotspots (UI task) | `new_security_hotspots_reviewed` is 0% and alone fails the quality gate; minutes of work in SonarQube → Security Hotspots | low | S | SonarQube up |
 
@@ -33,7 +33,7 @@ Environment recovery items, executed via [RECOVERY-CHECKLIST.md](RECOVERY-CHECKL
 | 2.4 | NetworkPolicies (default-deny + explicit app↔Prometheus↔Grafana flows) | zero-trust posture inside the cluster | medium | M | — |
 | 2.5 | SBOM generation (`trivy sbom` / CycloneDX) archived per build | supply-chain transparency; talking point for interviews | low | S | — |
 | 2.6 | ~~Remove debug-log block; delete stray root `package-lock.json`; fix README license link~~ ✅ done 2026-07-16 (same pass also fixed the Jenkinsfile bug that reported a failed Sonar gate as "Passed") | dead code / repo hygiene / data honesty | low | S | — |
-| 2.7 | Raise Jest branch coverage (currently ~40%) — fallback paths in `pipelineStatus.js`, probe failures in `liveStatus.js` | the graceful-degradation logic is the app's core value; it deserves tests — and this is what fails the gate's `new_coverage` (57.4% < 80%) | medium | M | — |
+| 2.7 | ~~Raise Jest branch coverage (was ~40%)~~ ✅ done 2026-07-16 — 53 tests, 100% statements/lines, ~99% branches; covers all fallback paths, probe failure modes, error handler, and graceful SIGTERM shutdown | the graceful-degradation logic is the app's core value; this was also what failed the gate's `new_coverage` (57.4% < 80%) | medium | M | — |
 | 2.8 | Enable Dependabot (or Renovate) for npm + Docker base images | automated update PRs complement scan-at-build-time with fix-at-source; keeps `npm audit` at 0 without manual sweeps | low | S | GitHub repo settings |
 
 ## P3 — Nice to have

@@ -36,7 +36,7 @@ Jenkins `post always` → `scripts/generate-pipeline-status.js` → `data/pipeli
 ## Verify a change
 
 ```bash
-cd devops-monitoring-portal && npm ci && npm test    # 14 tests must pass
+cd devops-monitoring-portal && npm ci && npm test    # 53 tests must pass (~100% coverage)
 ./scripts/preflight.sh                               # env sanity (same as pipeline stage 3)
 gitleaks detect --source .. --exit-code 0            # secret scan, should report 0
 # Full loop: Jenkins → Build Now → app at :30080 shows the new build number

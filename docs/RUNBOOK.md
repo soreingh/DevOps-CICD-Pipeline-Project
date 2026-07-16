@@ -48,6 +48,9 @@ No `.env` file is needed. The app has exactly two environment variables, both op
 |----------|---------|---------|
 | `PORT` | `3000` | HTTP listen port (⚠ on this laptop brew Grafana owns 3000 — use `PORT=3100` locally) |
 | `PIPELINE_STATUS_PATH` | `/data/pipeline-status.json` | Where the pipeline snapshot is read from (set by the K8s Deployment) |
+| `PROMETHEUS_URL` | `http://prometheus-service:9091/-/ready` | Prometheus readiness probe target for the live dashboard card |
+| `GRAFANA_URL` | `http://grafana-service:3030/api/health` | Grafana health probe target for the live dashboard card |
+| `LIVE_STATUS_TIMEOUT_MS` | `2000` | Per-probe timeout for the two live status checks |
 
 Secrets: only the SonarQube token, stored in Jenkins credentials (never in the repo). Grafana in-cluster login is `admin/admin` (demo default — see ROADMAP P1).
 
@@ -92,7 +95,7 @@ PIPELINE_STATUS_PATH=$PWD/data/pipeline-status.example.json PORT=3100 npm start
 npm test          # 14 Jest+Supertest tests, coverage report for SonarQube
 ```
 
-Expected: `Tests: 14 passed`, statements coverage ≈ 77%.
+Expected: `Tests: 53 passed`, statements/lines coverage 100%, branches ≈ 99%.
 
 ## 10. Starting CI/CD
 
@@ -162,7 +165,7 @@ Nuclear option: Docker Desktop → Settings → Kubernetes → **Reset Kubernete
 
 ## 16. Expected outputs
 
-- `npm test` → `Tests: 14 passed, 14 total`
+- `npm test` → `Tests: 53 passed, 53 total`
 - `./scripts/preflight.sh` → `Preflight OK: docker, kubectl, trivy, node available; Kubernetes node ... is Ready.`
 - Jenkins console (success) → `Local DevSecOps pipeline completed successfully.` + the three URLs
 - `curl localhost:30080/health` → `{"status":"healthy","service":"devops-monitoring-portal",...}`
