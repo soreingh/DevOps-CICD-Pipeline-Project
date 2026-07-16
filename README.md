@@ -202,15 +202,15 @@ Trivy reports and `pipeline-status.json` are available under the Jenkins build *
 
 ## AI-assisted development
 
-This project was built with **[Cursor](https://cursor.com)** as the AI pair-programmer to maximize productivity while keeping full engineering ownership of the result. AI was used as a force multiplier — accelerating boilerplate, reviewing configuration, and stress-testing the pipeline — not as a replacement for understanding the tooling.
+This project was built with **[Claude Code](https://claude.com/claude-code)** as the AI pair-programmer to maximize productivity while keeping full engineering ownership of the result. AI was used as a force multiplier — auditing, implementing, verifying, and documenting — not as a replacement for understanding the tooling.
 
-**Strategic prompting workflow:**
+**How Claude was used:**
 
-- **Plan mode** — scoped large changes (deployment guide, pipeline documentation, doc restructuring) before writing anything, weighing trade-offs up front instead of coding blindly.
-- **Agent mode** — executed well-defined implementation tasks (Dockerfile hardening, Kubernetes manifests, Jest/Supertest tests, README/steps authoring).
-- **Debug / QA passes** — ran production-readiness reviews of routes, error handling, Docker security, K8s probes, and the Jenkinsfile to catch bugs and risky defaults.
-- **Ask mode** — explored and explained existing code without making changes, keeping investigation separate from edits.
-- **Accuracy verification** — cross-checked the README and `steps.md` against the actual `Jenkinsfile` and scripts so the docs always reflect real pipeline behavior.
+- **Plan mode first** — every significant change started with a read-only audit of the repository and environment, producing an explicit implementation plan that was reviewed and approved before a single edit was made.
+- **Evidence-driven engineering** — decisions came from inspecting real state (git history, live cluster pods, Prometheus queries, Jenkins build output), not assumptions; a full branch-forensics pass once recovered a month of "lost" work that was simply sitting on the wrong branch.
+- **Verified implementation** — after each change Claude ran the test suite, executed the actual scanners (Trivy, gitleaks), and probed live endpoints, so nothing was declared done without proof.
+- **Real debugging** — cross-checking the live dashboard against Jenkins console output surfaced a genuine bug (a failed SonarQube quality gate displayed as "Passed") that was then fixed at the root cause in the Jenkinsfile.
+- **Documentation as code** — ADRs, the security model, runbook, and recovery checklist ([`docs/`](docs/)) were authored and kept synchronized with the implementation in the same change sets; [`CLAUDE.md`](CLAUDE.md) preserves project context so future sessions — human or AI — start informed instead of cold.
 
 The result is a faster build loop with deliberate human review at each step — the same way AI is used effectively on real engineering teams.
 
