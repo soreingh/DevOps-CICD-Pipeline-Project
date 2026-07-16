@@ -1,19 +1,18 @@
-# Recovery Checklist — get the demo running on this laptop
+# Recovery Checklist — restore the full pipeline on this laptop
 
-> Ordered checklist to restore the full pipeline before the presentation. Written against the actual state of this machine (audited 2026-07-15). Est. total time: **30–45 min** (most of it waiting for SonarQube and the first build).
+> Reusable procedure for bringing the stack back after a reset (Docker Desktop wipe, container OOM, machine rebuild). Est. total time: **30–45 min** (most of it waiting for SonarQube and the first build).
+>
+> **Status 2026-07-16: fully recovered.** All steps below were executed successfully — Kubernetes runs multi-node (`desktop-control-plane` + workers), SonarQube is UP, Jenkins job `pipeline-for-devops-monitoring-tool` has completed real builds (e.g. #42), and the app/Prometheus/Grafana answer on :30080/:9091/:3030. Keep this document for the *next* time the environment breaks.
 
-## Current machine state (verified)
+## Machine state when this procedure was written (2026-07-15) vs now
 
-| Component | State | Action needed |
-|-----------|-------|---------------|
-| Repo | ✅ on `main` (real implementation), 14/14 tests pass | none |
-| Jenkins LTS (brew service) | ✅ running at http://localhost:8080 | verify job config only |
-| Docker 29.5.2 | ✅ daemon running | none |
-| **Kubernetes** | ❌ **kubeconfig has no contexts — cluster disabled/reset** | **Step 1** |
-| **SonarQube** | ❌ container `sonarqube` exited (137 = out-of-memory kill) | **Step 2–3** |
-| Trivy 0.71.0 (brew) | ✅ installed | none |
-| Node v24 (nvm) local / `node20` Jenkins tool | ✅ | verify tool exists in Jenkins |
-| gitleaks 8.30.1 | ✅ installed (2026-07-15); history scan clean — 0 leaks | none |
+| Component | 2026-07-15 (broken) | 2026-07-16 (recovered) |
+|-----------|--------------------|------------------------|
+| Repo | on `main`, 14/14 tests pass | unchanged ✅ |
+| Jenkins LTS (brew, :8080) | running | running ✅ + job verified |
+| **Kubernetes** | ❌ kubeconfig had no contexts | ✅ `docker-desktop` context, nodes Ready |
+| **SonarQube** | ❌ exited 137 (OOM-killed 3×) | ✅ UP at :9000 (Docker memory raised to ~8 GB) |
+| Trivy / gitleaks / node | trivy ✅ · gitleaks installed 07-15 (history scan: 0 leaks) | all ✅ |
 | brew Prometheus (9090) / Grafana (3000) | running, unrelated to project | ignore (or `brew services stop grafana prometheus`) |
 
 ---

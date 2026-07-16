@@ -1,7 +1,14 @@
 # Project Report — DevOps CI/CD Pipeline Project
 
-> Full technical discovery report, produced 2026-07-15 after a complete repository and environment audit.
-> Companion documents: [RECOVERY-CHECKLIST.md](RECOVERY-CHECKLIST.md) · [RUNBOOK.md](RUNBOOK.md) · [ROADMAP.md](ROADMAP.md)
+> Full technical discovery report, produced 2026-07-15 after a complete repository and environment audit. **Status addendum 2026-07-16 below.**
+> Companion documents: [RECOVERY-CHECKLIST.md](RECOVERY-CHECKLIST.md) · [RUNBOOK.md](RUNBOOK.md) · [ROADMAP.md](ROADMAP.md) · [SECURITY.md](SECURITY.md) · [DECISIONS.md](DECISIONS.md)
+
+## Status addendum (2026-07-16)
+
+The environment issues below are **resolved**: Kubernetes runs (multi-node), SonarQube is UP, and Jenkins job `pipeline-for-devops-monitoring-tool` has completed end-to-end builds — the app at :30080 shows real data (build #42, 2/2 pods, scans surfaced). Two developments since the audit:
+
+1. **Quality gate fails honestly (build UNSTABLE):** the default "Sonar way" gate flags `new_coverage` 57.4% (< 80 — driven by 40% branch coverage on the fallback paths) and `new_security_hotspots_reviewed` 0% (< 100). Remediation paths: review hotspots in the SonarQube UI (minutes), and/or add branch-coverage tests (ROADMAP 2.7). The pipeline correctly continues in demo mode.
+2. **Gate-reporting bug found and fixed:** when the gate returned ERROR, the Jenkinsfile skipped reading `sonar-qg.env` (the read sat after the failing `sh` inside `catchError`), so the dashboard fell back to the *Analysis* stage result and displayed **"Passed" for a failed gate**. The read now happens outside `catchError`. Cleanups in the same pass: removed a leftover AI-debug logging block from `wait-sonar-quality-gate.sh`, the stray empty root `package-lock.json`, the empty `.cursor/` directory, and fixed the README license link.
 
 ---
 
@@ -116,11 +123,10 @@ No Terraform/Helm in use (a `terraform` CLI exists on the machine but nothing in
 
 ## 10. Technical debt
 
-- `test` and `dev` branches lag `main` (test by 32 commits; dev's one-line fix not yet on main — being applied now).
-- Leftover debug-logging block in `scripts/wait-sonar-quality-gate.sh` (writes to `DEBUG_LOG` if set; harmless, should be removed).
-- Empty stray `package-lock.json` at repo root.
-- Root README license line points at `steps.md` instead of a LICENSE file.
-- Jest branch coverage 40% (statements 77%) — fallback branches under-tested.
+- `test` and `dev` branches lag `main` (test by 30+ commits) — sync or delete them (ROADMAP 1.2).
+- Jest branch coverage 40% (statements 77%) — fallback branches under-tested; this is what drags SonarQube `new_coverage` to 57.4% and fails the default gate (ROADMAP 2.7).
+- SonarQube security hotspots unreviewed (0%) — a UI task, minutes of work.
+- ~~Debug-logging block in `wait-sonar-quality-gate.sh`~~, ~~stray root `package-lock.json`~~, ~~README license link~~ — **fixed 2026-07-16**.
 
 ## 11. Mock implementations
 
