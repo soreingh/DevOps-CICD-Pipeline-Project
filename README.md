@@ -4,7 +4,7 @@ A local **DevSecOps CI/CD lab** for simulating and testing pipeline tooling end 
 
 **Primary goal:** Exercise and validate **CI/CD tools** (Jenkins, Trivy, SonarQube, Docker, Kubernetes, Prometheus, Grafana) on a realistic but lightweight workflow. The included Node.js monitoring app is a **deliberately small deploy target** so each pipeline stage has something to build, scan, deploy, and observe. **The application is not the focus of this project; the pipeline and tooling integration are.**
 
-**Stack:** Jenkins · Docker · Trivy · SonarQube · Kubernetes · Prometheus · Grafana
+**Stack:** Jenkins · Docker · Trivy · Gitleaks · SonarQube · Kubernetes · Prometheus · Grafana
 
 **Test environments:** Simulated and validated on **macOS** (Docker Desktop Kubernetes, Homebrew tooling) and **Ubuntu** (Docker Engine, local or kind/minikube-style Kubernetes, apt-installed CLI tools).
 
@@ -14,13 +14,14 @@ A local **DevSecOps CI/CD lab** for simulating and testing pipeline tooling end 
 
 When you trigger a Jenkins build, the pipeline:
 
-1. **Validates the environment** — confirms Docker, Kubernetes, Trivy, and Node are available before any work starts.
-2. **Scans source code for vulnerabilities** — Trivy filesystem scan runs *before* `npm ci` so findings reflect your application source, not a fresh `node_modules` tree.
-3. **Tests and analyzes quality** — Jest/Supertest unit tests gate the build; SonarQube scans `src/` and polls the quality gate (marks the build UNSTABLE on failure, but still completes in demo mode).
-4. **Builds and scans the container** — Docker produces a production image tagged with `${BUILD_NUMBER}` and `latest`; Trivy scans the image for HIGH/CRITICAL CVEs.
-5. **Deploys to local Kubernetes** — the image is imported into the cluster node (required because `imagePullPolicy: Never`), then manifests deploy the app (2 replicas), Prometheus, and Grafana.
-6. **Verifies the deployment** — in-cluster smoke tests hit `/health`; Prometheus must return `app_uptime_seconds`; Grafana must report healthy; localhost LoadBalancer URLs are checked as a secondary step.
-7. **Publishes pipeline data back to the app** — even on failure, the `post always` block writes `pipeline-status.json` (stage results, Trivy counts, build history, pod counts) into a Kubernetes ConfigMap so the web UI reflects the last run.
+1. **Validates the environment** — confirms Docker, Kubernetes, Trivy, Gitleaks, and Node are available before any work starts.
+2. **Scans for leaked secrets** — Gitleaks checks the full checkout (including git history) for credentials; findings are archived as `gitleaks-report.json`.
+3. **Scans source code for vulnerabilities** — Trivy filesystem scan runs *before* `npm ci` so findings reflect your application source, not a fresh `node_modules` tree.
+4. **Tests and analyzes quality** — Jest/Supertest unit tests (53 tests, ~100% coverage) gate the build; SonarQube scans `src/` and polls the quality gate (marks the build UNSTABLE on failure, but still completes in demo mode). The gate result is recorded even when it fails, so the dashboard always shows the true outcome.
+5. **Builds and scans the container** — Docker produces a production image tagged with `${BUILD_NUMBER}` and `latest`; Trivy scans the image for HIGH/CRITICAL CVEs.
+6. **Deploys to local Kubernetes** — the image is imported into the cluster node (required because `imagePullPolicy: Never`), then manifests deploy the app (2 replicas), Prometheus, and Grafana.
+7. **Verifies the deployment** — in-cluster smoke tests hit `/health`; Prometheus must return `app_uptime_seconds`; Grafana must report healthy; localhost LoadBalancer URLs are checked as a secondary step.
+8. **Publishes pipeline data back to the app** — even on failure, the `post always` block writes `pipeline-status.json` (stage results, Trivy counts, build history, pod counts) into a Kubernetes ConfigMap so the web UI reflects the last run.
 
 The result is a portfolio-friendly loop: **code → scan → test → build → deploy → observe → dashboard shows what Jenkins just did.** The dashboard exists to **surface pipeline output** (scan results, deploy status, metrics) — not to demonstrate application complexity.
 
@@ -37,7 +38,11 @@ GitHub push / Build Now
 └─────────┬─────────┘
           ▼
 ┌───────────────────┐
-│     Preflight     │  docker · kubectl · trivy · node · K8s node Ready
+│     Preflight     │  docker · kubectl · trivy · gitleaks · node · K8s Ready
+└─────────┬─────────┘
+          ▼
+┌───────────────────┐
+│  Gitleaks Scan    │  Secrets in checkout + git history (report-only)
 └─────────┬─────────┘
           ▼
 ┌───────────────────┐
@@ -85,13 +90,13 @@ GitHub push / Build Now
 |-------|--------|----------------|
 | **Prepare** | Clean Workspace | Removes leftover `node_modules`, scan reports, and artifacts from prior builds. |
 | | Checkout | Shallow Git clone (`depth: 1`) from SCM into `$WORKSPACE`; `retry(2)` re-attempts once on failure, 20-min timeout per attempt. |
-| | Preflight | Runs `scripts/preflight.sh` — fails fast if Docker daemon, Kubernetes cluster, Trivy, or Node is missing. |
+| | Preflight | Runs `scripts/preflight.sh` — fails fast if Docker daemon, Kubernetes cluster, Trivy, Gitleaks, or Node is missing. |
 | **Security (source)** | Gitleaks Secret Scan | Scans the full checkout (including git history) for leaked credentials; writes `gitleaks-report.json` (archived). `--exit-code 0` = report only. |
 | | Trivy File System Scan | Scans application source for HIGH/CRITICAL issues; writes `trivyfs.json` + human-readable `trivyfs.txt`. Runs before dependency install. `--exit-code 0` = report only, does not fail the build. |
 | **Build & test** | Install Dependencies | `npm ci` from `package-lock.json` inside `devops-monitoring-portal/`. |
-| | Unit Test | `npm test` — Jest + Supertest validate `/`, `/health`, `/metrics`, `/security`, `/deployments`, and `/api/pipeline-status`. |
+| | Unit Test | `npm test` — 53 Jest + Supertest tests (~100% coverage) validate all routes, snapshot fallbacks, live-probe failure modes, error handling, and graceful shutdown. |
 | **Quality** | SonarQube Analysis | Sends `src/` and test coverage to local SonarQube (`sonar-server`). |
-| | SonarQube Quality Gate | Polls SonarQube API for up to 120s via `wait-sonar-quality-gate.sh`. OK/WARN → Passed; ERROR → build marked **UNSTABLE** (via `catchError`); timeout → continues without marking UNSTABLE. Pipeline never aborts here. |
+| | SonarQube Quality Gate | Polls SonarQube API for up to 120s via `wait-sonar-quality-gate.sh`. OK/WARN → Passed; ERROR → build marked **UNSTABLE** (via `catchError`); timeout → continues without marking UNSTABLE. Pipeline never aborts here, and the gate result is read from `sonar-qg.env` *outside* `catchError` so a failed gate still reaches the dashboard truthfully. |
 | **Security (image)** | Docker Build | Builds production image from `Dockerfile` (Alpine, non-root, `NODE_ENV=production`). |
 | | Trivy Image Scan | Scans `${APP_NAME}:${BUILD_NUMBER}`; writes `trivyimage.json` + `trivyimage.txt`. |
 | **Deploy** | Load Image into Kubernetes Node | Imports the built image into every cluster node's containerd — host `docker build` alone is not visible to the kubelet when `imagePullPolicy: Never`. |
@@ -100,7 +105,7 @@ GitHub push / Build Now
 | | Smoke Test | `scripts/smoke-k8s.sh` — waits for pods, then checks `/health` returns `"status":"healthy"` inside the cluster. |
 | | Verify Monitoring | Prometheus must answer `app_uptime_seconds`; Grafana `/api/health` must report database OK. |
 | | Verify Local Access | `scripts/verify-local-access.sh` — checks localhost LoadBalancer URLs. App LB only warns if slow; Prometheus/Grafana fall back to an in-cluster check and fail only if that also fails. |
-| **Post-build** | post always | Fetches Jenkins stage results + build history; summarizes Trivy JSON; generates `pipeline-status.json`; applies `pipeline-status` ConfigMap; restarts app pods; archives Trivy reports and snapshot as Jenkins artifacts. |
+| **Post-build** | post always | Fetches Jenkins stage results + build history; summarizes Trivy JSON; generates `pipeline-status.json`; applies `pipeline-status` ConfigMap; restarts app pods; archives Trivy reports, the Gitleaks report, and the snapshot as Jenkins artifacts. |
 
 ---
 

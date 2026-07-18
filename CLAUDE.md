@@ -16,7 +16,7 @@ A **local DevSecOps CI/CD lab**: Jenkins builds, scans (Trivy, gitleaks, SonarQu
 | Path | What it is |
 |------|-----------|
 | `devops-monitoring-portal/src/` | Express app: routes + `services/pipelineStatus.js` (ConfigMap snapshot reader) + `services/liveStatus.js` (Prometheus/Grafana probes) + `metrics/` (request counter) |
-| `devops-monitoring-portal/Jenkinsfile` | The 15-stage declarative pipeline (Jenkins job `pipeline-for-devops-monitoring-tool`, Script Path must point here) |
+| `devops-monitoring-portal/Jenkinsfile` | The 17-stage declarative pipeline (Jenkins job `pipeline-for-devops-monitoring-tool`, Script Path must point here) |
 | `devops-monitoring-portal/scripts/` | Pipeline helpers: preflight, image load (`ctr` import), smoke tests, Sonar gate poll, snapshot generator |
 | `devops-monitoring-portal/kubernetes/` | App Deployment/Service + seed `pipeline-status` ConfigMap; `monitoring/` = Prometheus (:9091) + Grafana (:3030) |
 | `devops-monitoring-portal/steps.md` | Hands-on deployment guide (Jenkins setup, manual deploy, verification) |

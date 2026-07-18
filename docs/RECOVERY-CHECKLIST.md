@@ -84,14 +84,14 @@ Already verified here: `gitleaks detect --source .` scans all 32 commits → **n
 ```bash
 cd ~/Documents/DevOps-CICD-Pipeline-Project/devops-monitoring-portal
 ./scripts/preflight.sh
-# → "Preflight OK: docker, kubectl, trivy, node available; Kubernetes node ... is Ready."
+# → "Preflight OK: docker, kubectl, trivy, gitleaks, node available; Kubernetes node ... is Ready."
 ```
 
 If this passes locally, the Jenkins Preflight stage will pass too.
 
 ## Step 7 — Trigger the pipeline  ⏱ ~5–10 min first run
 
-Jenkins → job → **Build Now**. Watch the stage view; all 15 stages should go green (Quality Gate may show UNSTABLE if the Sonar gate errors — the build still completes by design).
+Jenkins → job → **Build Now**. Watch the stage view; all 17 stages should go green (Quality Gate may show UNSTABLE if the Sonar gate errors — the build still completes by design).
 
 **Verify after the run:**
 ```bash

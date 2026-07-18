@@ -28,7 +28,7 @@ fi
 K8S_NODE_READY="$(kubectl get node "${K8S_NODE}" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || echo 'Missing')"
 
 if [ "${K8S_NODE_READY}" = "True" ]; then
-  echo "Preflight OK: docker, kubectl, trivy, node available; Kubernetes node ${K8S_NODE} is Ready."
+  echo "Preflight OK: docker, kubectl, trivy, gitleaks, node available; Kubernetes node ${K8S_NODE} is Ready."
   if [ "${DOCKER_CONTAINER_PRESENT}" = "true" ]; then
     echo "Host Docker container ${K8S_NODE} is also running (ctr image import supported)."
   else
@@ -38,7 +38,7 @@ if [ "${K8S_NODE_READY}" = "True" ]; then
 fi
 
 if [ "${DOCKER_CONTAINER_PRESENT}" = "true" ]; then
-  echo "Preflight OK: docker, kubectl, trivy, node, and Docker container ${K8S_NODE} are available."
+  echo "Preflight OK: docker, kubectl, trivy, gitleaks, node, and Docker container ${K8S_NODE} are available."
   exit 0
 fi
 
