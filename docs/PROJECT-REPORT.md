@@ -14,7 +14,7 @@ The environment issues below are **resolved**: Kubernetes runs (multi-node), Son
 
 ## Headline finding: the project was never lost
 
-The working tree had been sitting on the stale `test` branch (June 6 prototype: hardcoded mock data on every page, `node_modules` committed to git). All real work — mock removal, security hardening, the 14-stage pipeline — was already merged to `main` (July 9). `test` contained **zero unique commits**, so recovery was a clean `git checkout main` with nothing to rewrite.
+The working tree had been sitting on the stale `test` branch (June 6 prototype: hardcoded mock data on every page, `node_modules` committed to git). All real work — mock removal, security hardening, the full multi-stage pipeline — was already merged to `main` (July 9). `test` contained **zero unique commits**, so recovery was a clean `git checkout main` with nothing to rewrite.
 
 | Branch | Tip | State |
 |--------|-----|-------|
@@ -61,7 +61,7 @@ A **local DevSecOps CI/CD lab** demonstrating end-to-end pipeline tooling — Je
 |-------|-----------|
 | App | Node.js 20 (Alpine), Express 4, EJS, helmet |
 | Tests | Jest + Supertest (53 tests across 5 suites, ~100% coverage → SonarQube) |
-| CI/CD | Jenkins LTS (declarative pipeline, 14 stages + post) |
+| CI/CD | Jenkins LTS (declarative pipeline, 17 stages + post) |
 | Security | Trivy (FS + image), SonarQube community (+ quality-gate poll) |
 | Containers | Docker Desktop, non-root image, `imagePullPolicy: Never` + `ctr` image import |
 | Orchestration | Kubernetes (Docker Desktop), Deployments/Services/ConfigMaps |
@@ -80,7 +80,7 @@ Graceful degradation everywhere: missing ConfigMap → "Unknown / No pipeline da
 
 ## 5. CI/CD pipeline flow
 
-Clean Workspace → Checkout (shallow, retry 2) → **Preflight** (fail-fast tool/cluster checks) → **Trivy FS scan** (before `npm ci`, so findings reflect source not node_modules) → `npm ci` → **Unit tests** → **SonarQube analysis** → **Quality gate poll** (ERROR ⇒ UNSTABLE, never aborts — demo mode) → **Docker build** (`:${BUILD_NUMBER}` + `:latest`) → **Trivy image scan** → **Load image into K8s node** (`docker save | ctr import`) → **Deploy** (apply + `kubectl set image` rolling update, app + monitoring) → **Verify Deployment** (pod counts → `k8s-pods.env`) → **Smoke test** (in-cluster `/health`) → **Verify Monitoring** (Prometheus query + Grafana health = build gates) → **Verify Local Access** (localhost LBs, warn-only for app) → **post always** (snapshot → ConfigMap → rollout restart; archive Trivy reports).
+Clean Workspace → Checkout (shallow, retry 2) → **Preflight** (fail-fast tool/cluster checks) → **Gitleaks secret scan** (checkout + git history, report archived) → **Trivy FS scan** (before `npm ci`, so findings reflect source not node_modules) → `npm ci` → **Unit tests** → **SonarQube analysis** → **Quality gate poll** (ERROR ⇒ UNSTABLE, never aborts — demo mode) → **Docker build** (`:${BUILD_NUMBER}` + `:latest`) → **Trivy image scan** → **Load image into K8s node** (`docker save | ctr import`) → **Deploy** (apply + `kubectl set image` rolling update, app + monitoring) → **Verify Deployment** (pod counts → `k8s-pods.env`) → **Smoke test** (in-cluster `/health`) → **Verify Monitoring** (Prometheus query + Grafana health = build gates) → **Verify Local Access** (localhost LBs, warn-only for app) → **post always** (snapshot → ConfigMap → rollout restart; archive Trivy reports).
 
 ## 6. Infrastructure architecture
 

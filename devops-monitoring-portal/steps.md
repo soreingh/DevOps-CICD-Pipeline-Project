@@ -31,7 +31,7 @@ Use **Option A (Jenkins)** for the full DevSecOps demo; use **Option B (manual)*
 | Container runtime | Docker Desktop (Kubernetes enabled) | Docker Engine (`docker.io` package) |
 | Kubernetes | Docker Desktop built-in cluster | kind, minikube, or Docker Desktop on Linux |
 | Jenkins agent | Local Mac Jenkins user | Local Linux Jenkins user or agent |
-| CLI tools | `brew install node@20 kubectl trivy` | `apt install nodejs npm kubectl`; [install Trivy](https://aquasecurity.github.io/trivy/) from Aqua Security repo |
+| CLI tools | `brew install node@20 kubectl trivy gitleaks` | `apt install nodejs npm kubectl`; [install Trivy](https://aquasecurity.github.io/trivy/) from Aqua Security repo; [install Gitleaks](https://github.com/gitleaks/gitleaks#installing) from GitHub releases |
 | RAM | ~2 GB free for app + monitoring pods | ~2 GB free for app + monitoring pods |
 | Git | Repo pushed; Jenkins job points at it | Same |
 
@@ -54,6 +54,7 @@ brew install node@20 kubectl trivy gitleaks
 sudo apt update
 sudo apt install -y nodejs npm kubectl docker.io
 # Install Trivy — see https://aquasecurity.github.io/trivy/latest/getting-started/installation/
+# Install Gitleaks — download a release binary: https://github.com/gitleaks/gitleaks/releases
 ```
 
 Confirm Kubernetes is reachable:
@@ -154,7 +155,7 @@ chmod +x scripts/preflight.sh
    - **Docker build** (`devops-monitoring-portal:${BUILD_NUMBER}` + `:latest`)
    - **Trivy image scan** → **Load image into K8s node** → **kubectl apply** (app + monitoring)
    - **Verify deployment** → **Smoke test** (`/health` in-cluster) → **Verify monitoring** → **Verify local access**
-3. In **post always** (even on failure): Jenkins writes `pipeline-status.json`, publishes the ConfigMap, restarts app pods, and archives Trivy reports.
+3. In **post always** (even on failure): Jenkins writes `pipeline-status.json`, publishes the ConfigMap, restarts app pods, and archives the Trivy and Gitleaks reports.
 
 When the build succeeds, the Jenkins console prints:
 
@@ -167,6 +168,7 @@ Grafana:    http://localhost:3030  (login admin/admin)
 **Why this is necessary:** Option A exercises the entire DevSecOps loop — the reason this repo exists. Manual deploy (Option B) skips scans, quality gates, snapshot publishing, and artifact archiving.
 
 **Pipeline impact:** Each stage gates or feeds the next:
+- **Gitleaks** → scans the checkout and git history for leaked credentials; `gitleaks-report.json` is archived (`.gitleaks.toml` at the repo root scopes allowlisted false positives).
 - **Trivy FS** → produces `trivyfs.json` used in `post always` and the Security dashboard.
 - **Unit Test** → fails the build before Docker build if routes break.
 - **SonarQube** → quality data written to snapshot; gate can mark build UNSTABLE.
@@ -328,6 +330,6 @@ Manual redeploy updates the app only — it does **not** refresh the ConfigMap o
 | Pods `CrashLoopBackOff` | `kubectl logs` / `kubectl describe pod` | **Deploy**, **Smoke Test** |
 | Script Path error | Job must use `devops-monitoring-portal/Jenkinsfile` | Job fails before any stage |
 | SonarQube stage fails | Container running; server name `sonar-server`; token valid | **SonarQube Analysis**, **Quality Gate** |
-| Preflight fails | Docker running; Kubernetes enabled; `trivy --version` works | **Preflight** — blocks all later stages |
+| Preflight fails | Docker running; Kubernetes enabled; `trivy --version` and `gitleaks version` work | **Preflight** — blocks all later stages |
 | LoadBalancer URL unreachable | In-cluster smoke may still pass; wait or use `verify-local-access.sh` | **Verify Local Access** (warns; build may still succeed) |
 | Empty dashboard data | Run Jenkins once so `post always` publishes ConfigMap | **post always** — snapshot never written |

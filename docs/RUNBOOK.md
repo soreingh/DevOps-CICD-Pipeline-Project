@@ -166,7 +166,7 @@ Nuclear option: Docker Desktop → Settings → Kubernetes → **Reset Kubernete
 ## 16. Expected outputs
 
 - `npm test` → `Tests: 53 passed, 53 total`
-- `./scripts/preflight.sh` → `Preflight OK: docker, kubectl, trivy, node available; Kubernetes node ... is Ready.`
+- `./scripts/preflight.sh` → `Preflight OK: docker, kubectl, trivy, gitleaks, node available; Kubernetes node ... is Ready.`
 - Jenkins console (success) → `Local DevSecOps pipeline completed successfully.` + the three URLs
 - `curl localhost:30080/health` → `{"status":"healthy","service":"devops-monitoring-portal",...}`
 - `curl localhost:30080/api/pipeline-status` → real build JSON with `"dataAvailable":true`
